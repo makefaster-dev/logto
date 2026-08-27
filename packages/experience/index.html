@@ -48,7 +48,147 @@
     })();
   </script>
   <noscript>You need to enable JavaScript to run this app.</noscript>
-  <div id="app"></div>
+  <style>
+    /* Pre-render shell: paints the branding header (the largest first-screen element) straight
+       from the document so the first paint does not wait for the app bundle. React clears it
+       when the real UI mounts. Metrics mirror BrandingHeader / LandingPageLayout mobile styles. */
+    body.mobile #logto-app-shell {
+      padding: 16px 20px;
+    }
+
+    body.mobile #logto-app-shell .shell-header {
+      margin-top: 12px;
+      height: 15vh;
+      min-height: 92px;
+      max-height: 148px;
+    }
+
+    #logto-app-shell .shell-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.desktop #logto-app-shell {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    body.desktop #logto-app-shell .shell-card {
+      width: 540px;
+      min-height: 540px;
+      padding: 48px 24px 24px;
+      border-radius: 16px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media only screen and (max-width: 580px) {
+      body.desktop #logto-app-shell .shell-card {
+        align-self: stretch;
+        width: auto;
+      }
+    }
+
+    html[data-theme='dark'] body.desktop #logto-app-shell .shell-card {
+      background: #25272d;
+    }
+
+    body.desktop #logto-app-shell .shell-spacer-top {
+      flex: 3;
+    }
+
+    body.desktop #logto-app-shell .shell-spacer-bottom {
+      flex: 5;
+    }
+
+    body.desktop #logto-app-shell .shell-header {
+      margin-bottom: 24px;
+    }
+
+    body.desktop #logto-app-shell .shell-form-placeholder {
+      min-height: 220px;
+    }
+
+    body.desktop #logto-app-shell .shell-headline {
+      font-size: 18px;
+      line-height: 26px;
+    }
+
+    #logto-app-shell .shell-logo {
+      height: 40px;
+      width: auto;
+      object-fit: contain;
+      object-position: center;
+      margin-bottom: 8px;
+    }
+
+    #logto-app-shell .shell-headline {
+      flex-shrink: 0;
+      text-align: center;
+      color: #191c1d;
+      font: 600 20px/28px -apple-system, system-ui, 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+    }
+
+    html[data-theme='dark'] #logto-app-shell .shell-headline {
+      color: #f7f8f8;
+    }
+  </style>
+  <div id="app">
+    <div id="logto-app-shell" style="display: none;">
+      <div class="shell-card">
+        <div class="shell-spacer-top"></div>
+        <div class="shell-header">
+          <img class="shell-logo" alt="app logo" style="display: none;">
+          <div class="shell-headline"></div>
+        </div>
+        <div class="shell-form-placeholder"></div>
+        <div class="shell-spacer-bottom"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Fill the pre-render shell from the inlined SSR payload, only on first-screen routes where
+    // the headline copy is known ahead of the app bundle. Any missing piece leaves it hidden.
+    (function () {
+      try {
+        var ssr = window.logtoSsr;
+        if (typeof ssr !== 'object' || ssr === null || !ssr.signInExperience || !ssr.phrases) {
+          return;
+        }
+        if (new URLSearchParams(window.location.search).get('preview') === 'true') {
+          return;
+        }
+        var headlineKeys = { '/sign-in': 'sign_in_to_your_account', '/register': 'create_your_account' };
+        var path = window.location.pathname.replace(/\/+$/, '') || '/';
+        var key = headlineKeys[path];
+        var data = ssr.signInExperience.data;
+        var translation = ssr.phrases.data && ssr.phrases.data.translation;
+        var headline = key && translation && translation.description && translation.description[key];
+        if (!headline || typeof headline !== 'string') {
+          return;
+        }
+        var shell = document.getElementById('logto-app-shell');
+        shell.querySelector('.shell-headline').textContent = headline;
+        var branding = data && data.branding;
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        var logoUrl = branding && ((isDark && branding.darkLogoUrl) || branding.logoUrl);
+        if (logoUrl && typeof logoUrl === 'string') {
+          var logo = shell.querySelector('.shell-logo');
+          logo.src = logoUrl;
+          logo.style.display = '';
+        }
+        shell.style.display = '';
+      } catch (e) { /* noop — the app renders normally without the shell */ }
+    })();
+  </script>
   <script type="module" src="src/index.tsx"></script>
 </body>
 
