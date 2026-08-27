@@ -46,14 +46,8 @@ const buildConfig = (mode: string): UserConfig => ({
       output: {
         // Tip: You can use `pnpx vite-bundle-visualizer` to analyze the bundle size
         manualChunks: (id, meta) => {
-          if (/\/node_modules\/i18next[^/]*\//.test(id)) {
-            return 'i18next';
-          }
-
-          for (const largePackage of ['libphonenumber-js', 'core-js']) {
-            if (id.includes(`/node_modules/${largePackage}/`)) {
-              return largePackage;
-            }
+          if (id.includes('/node_modules/libphonenumber-js/')) {
+            return 'libphonenumber-js';
           }
 
           return manualChunks(id, meta);
